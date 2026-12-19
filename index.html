@@ -1,1 +1,868 @@
 
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10233f">
+  <title>工務簿｜工程施工日誌管理系統</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #10233f;
+      --navy-soft: #1a3457;
+      --blue: #2870c8;
+      --blue-light: #edf5ff;
+      --ink: #1d2b3d;
+      --muted: #748195;
+      --line: #e5eaf0;
+      --surface: #fff;
+      --canvas: #f5f7fa;
+      --green: #17865c;
+      --green-light: #e9f7f0;
+      --red: #d34b4b;
+      --red-light: #fff0ef;
+      --amber: #a76a0b;
+      --amber-light: #fff5df;
+      --shadow: 0 2px 12px rgb(22 42 68 / 5%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); font-size: 14px; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; width: 252px; flex-direction: column;
+      background: var(--navy); color: #d5deeb; transition: transform .2s ease;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; height: 82px; padding: 0 23px; border-bottom: 1px solid rgb(255 255 255 / 9%); }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; background: #e9a93c; color: var(--navy); font-size: 21px; font-weight: 900; }
+    .brand-name { color: #fff; font-size: 17px; font-weight: 750; letter-spacing: .06em; }
+    .brand-sub { margin-top: 3px; color: #9eafc5; font-size: 11px; }
+    .nav-label { padding: 25px 24px 10px; color: #7f91a9; font-size: 10px; font-weight: 700; letter-spacing: .15em; }
+    .nav { display: grid; gap: 5px; padding: 0 12px; }
+    .nav-button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 13px; border: 0; border-radius: 8px; background: transparent; color: #bdc9d8; text-align: left; transition: .15s; }
+    .nav-button:hover { background: rgb(255 255 255 / 7%); color: #fff; }
+    .nav-button.active { background: #24466f; color: #fff; box-shadow: inset 3px 0 #e9a93c; }
+    .nav-icon { display: grid; width: 20px; place-items: center; font-size: 16px; }
+    .sidebar-foot { margin-top: auto; padding: 17px 20px; border-top: 1px solid rgb(255 255 255 / 9%); color: #91a1b6; font-size: 11px; line-height: 1.7; }
+    .main { min-height: 100vh; margin-left: 252px; }
+    .topbar { position: sticky; top: 0; z-index: 10; display: flex; height: 66px; align-items: center; justify-content: space-between; padding: 0 34px; border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 95%); backdrop-filter: blur(8px); }
+    .top-left { display: flex; align-items: center; gap: 13px; }
+    .page-kicker { color: var(--muted); font-size: 12px; }
+    .top-date { color: #58667a; font-size: 12px; }
+    .menu-toggle { display: none; border: 0; background: transparent; color: var(--ink); font-size: 22px; }
+    .content { width: min(1440px, 100%); margin: 0 auto; padding: 31px 34px 52px; }
+    .page { display: none; }
+    .page.active { display: block; animation: appear .18s ease; }
+    @keyframes appear { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+    .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 25px; }
+    h1 { margin: 0; color: #172941; font-size: 24px; font-weight: 750; letter-spacing: -.025em; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .btn { display: inline-flex; min-height: 37px; align-items: center; justify-content: center; gap: 7px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: #405067; font-size: 12px; font-weight: 650; transition: .15s; }
+    .btn:hover { border-color: #b7c8dc; background: #f9fbfd; }
+    .btn-primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .btn-primary:hover { border-color: #1c5fae; background: #1c5fae; color: #fff; }
+    .btn-danger { border-color: #f3d7d4; color: var(--red); }
+    .btn-small { min-height: 29px; padding: 5px 9px; font-size: 11px; }
+    .card { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 19px; border-bottom: 1px solid var(--line); }
+    .card-title { margin: 0; font-size: 14px; font-weight: 700; }
+    .card-body { padding: 20px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 19px; }
+    .stat-card { min-height: 120px; padding: 17px 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: var(--shadow); }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
+    .stat-icon { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 8px; background: var(--blue-light); color: var(--blue); font-size: 15px; }
+    .stat-value { margin-top: 12px; color: #172941; font-size: 22px; font-weight: 750; letter-spacing: -.03em; }
+    .stat-hint { margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(270px, .85fr); gap: 17px; }
+    .project-overview { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; }
+    .detail-item .label { color: var(--muted); font-size: 11px; }
+    .detail-item .value { margin-top: 5px; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+    .progress-track { height: 7px; overflow: hidden; border-radius: 9px; background: #edf0f4; }
+    .progress-bar { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2870c8, #50a1ed); }
+    .progress-row { display: flex; align-items: center; justify-content: space-between; margin: 17px 0 8px; color: #5f6e82; font-size: 11px; }
+    .activity-list { display: grid; gap: 0; }
+    .activity { display: flex; align-items: flex-start; gap: 11px; padding: 12px 0; border-bottom: 1px solid #f0f2f5; }
+    .activity:last-child { border-bottom: 0; }
+    .activity-dot { width: 8px; height: 8px; margin-top: 5px; flex: 0 0 auto; border-radius: 50%; background: #64a7e8; }
+    .activity-main { min-width: 0; flex: 1; }
+    .activity-name { overflow: hidden; color: #36455a; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-meta { margin-top: 4px; color: #95a0af; font-size: 10px; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px 16px; }
+    .field { min-width: 0; }
+    .field-wide { grid-column: span 2; }
+    .field-full { grid-column: 1 / -1; }
+    .field label { display: block; margin-bottom: 7px; color: #526176; font-size: 11px; font-weight: 650; }
+    .field input, .field select, .field textarea, .toolbar input, .toolbar select {
+      width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #dfe5ec; border-radius: 6px; outline: 0; background: #fff; color: var(--ink); font-size: 12px;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus, .toolbar input:focus, .toolbar select:focus { border-color: #78a8df; box-shadow: 0 0 0 3px rgb(40 112 200 / 9%); }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .field input[readonly] { background: #f5f7fa; color: #68778c; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 21px; padding-top: 17px; border-top: 1px solid #eef0f3; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 13px 17px; border-bottom: 1px solid var(--line); }
+    .toolbar input { width: min(260px, 100%); min-height: 34px; }
+    .toolbar select { width: auto; min-width: 140px; min-height: 34px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th { padding: 11px 13px; background: #f8fafc; color: #69788c; font-size: 10px; font-weight: 700; }
+    td { padding: 12px 13px; border-top: 1px solid #edf0f3; color: #435166; font-size: 11px; }
+    tbody tr:hover { background: #fbfcfe; }
+    .text-right { text-align: right; }
+    .number { font-variant-numeric: tabular-nums; }
+    .row-actions { display: flex; gap: 6px; }
+    .link-button { padding: 3px 5px; border: 0; background: transparent; color: var(--blue); font-size: 11px; }
+    .link-button.delete { color: var(--red); }
+    .tag { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 20px; background: #eef2f6; color: #68778a; font-size: 10px; }
+    .tag.good { background: var(--green-light); color: var(--green); }
+    .tag.warn { background: var(--amber-light); color: var(--amber); }
+    .tag.bad { background: var(--red-light); color: var(--red); }
+    .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 17px; border-top: 1px solid var(--line); color: #647287; font-size: 11px; }
+    .total { color: #1e3858; font-size: 13px; font-weight: 750; }
+    .empty { padding: 43px 15px; color: #96a1af; text-align: center; font-size: 12px; }
+    .notice { margin-bottom: 16px; padding: 11px 13px; border: 1px solid #dbe9f7; border-radius: 7px; background: #f2f8ff; color: #4a698d; font-size: 11px; line-height: 1.7; }
+    .notice.warning { border-color: #f0dfb8; background: #fffaf0; color: #88671f; }
+    .analysis-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-bottom: 16px; }
+    .analysis-box { padding: 16px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .analysis-box .label { color: var(--muted); font-size: 11px; }
+    .analysis-box .value { margin-top: 8px; font-size: 18px; font-weight: 750; }
+    tr.anomaly td { background: #fff8f7; color: #9e4141; }
+    .photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 17px; }
+    .photo-card { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: white; }
+    .photo-image { display: grid; height: 160px; place-items: center; overflow: hidden; background: #f0f3f6; color: #9ba6b3; }
+    .photo-image img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-info { padding: 11px; }
+    .photo-caption { overflow: hidden; font-size: 11px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .photo-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; color: var(--muted); font-size: 10px; }
+    .upload-box { display: flex; align-items: center; justify-content: center; min-height: 125px; flex-direction: column; gap: 8px; border: 1px dashed #cbd7e4; border-radius: 8px; background: #fbfcfe; color: #6a7c92; text-align: center; }
+    .upload-box input { max-width: 230px; color: #65758b; font-size: 11px; }
+    .export-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .export-card { padding: 20px; }
+    .export-card h3 { margin: 0; font-size: 14px; }
+    .export-card p { min-height: 40px; margin: 8px 0 16px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .toast-region { position: fixed; top: 78px; right: 24px; z-index: 50; display: grid; gap: 9px; }
+    .toast { min-width: 240px; padding: 12px 16px; border: 1px solid #cde9d9; border-radius: 8px; background: #f1fbf5; box-shadow: 0 8px 24px rgb(22 42 68 / 12%); color: #216b48; font-size: 12px; animation: appear .18s ease; }
+    .toast.error { border-color: #f0d2cf; background: #fff5f4; color: #a13e39; }
+    .overlay { position: fixed; inset: 0; z-index: 30; display: none; background: rgb(10 24 42 / 35%); }
+    @media (max-width: 1080px) {
+      .sidebar { width: 220px; }
+      .main { margin-left: 220px; }
+      .content { padding-right: 23px; padding-left: 23px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .sidebar { width: 252px; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.open { display: block; }
+      .main { margin-left: 0; }
+      .topbar { height: 58px; padding: 0 16px; }
+      .menu-toggle { display: inline-grid; place-items: center; }
+      .content { padding: 23px 15px 40px; }
+      .page-heading { flex-direction: column; margin-bottom: 18px; }
+      h1 { font-size: 21px; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .top-date { font-size: 10px; }
+    }
+    @media (max-width: 480px) {
+      .stats { gap: 9px; }
+      .stat-card { min-height: 108px; padding: 13px; }
+      .stat-value { font-size: 18px; }
+      .stat-top { font-size: 10px; }
+      .form-grid, .analysis-summary, .export-grid, .project-overview { grid-template-columns: 1fr; }
+      .field-wide, .field-full { grid-column: 1; }
+      .photo-grid { grid-template-columns: 1fr 1fr; gap: 9px; padding: 11px; }
+      .photo-image { height: 125px; }
+      .card-body { padding: 15px; }
+      .top-date { display: none; }
+      .actions { width: 100%; }
+      .page-heading > .actions .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">工</div>
+        <div><div class="brand-name">工務簿</div><div class="brand-sub">工程施工日誌管理系統</div></div>
+      </div>
+      <div class="nav-label">工程工作台</div>
+      <nav class="nav" aria-label="主要功能">
+        <button class="nav-button active" data-page="dashboard"><span class="nav-icon">▦</span>工程管理總覽</button>
+        <button class="nav-button" data-page="project"><span class="nav-icon">▤</span>工程基本資料</button>
+        <button class="nav-button" data-page="settlement"><span class="nav-icon">▧</span>工程結算管理</button>
+        <button class="nav-button" data-page="logs"><span class="nav-icon">☷</span>每日施工日誌</button>
+        <button class="nav-button" data-page="photos"><span class="nav-icon">▣</span>施工照片管理</button>
+        <button class="nav-button" data-page="analysis"><span class="nav-icon">⌁</span>金額核對分析</button>
+        <button class="nav-button" data-page="export"><span class="nav-icon">⇩</span>資料匯出</button>
+      </nav>
+      <div class="sidebar-foot">資料儲存於此瀏覽器<br>最後更新：<span id="last-saved">尚未儲存</span></div>
+    </aside>
+    <div class="overlay" id="overlay"></div>
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left">
+          <button class="menu-toggle" id="menu-toggle" aria-label="開啟功能選單">☰</button>
+          <span class="page-kicker">工程管理 / <strong id="breadcrumb">工程管理總覽</strong></span>
+        </div>
+        <div class="top-date" id="today-label"></div>
+      </header>
+      <div class="content">
+        <section class="page active" id="page-dashboard">
+          <div class="page-heading">
+            <div><h1>工程管理總覽</h1><p class="subtitle">掌握工程進度、施工紀錄與結算狀況。</p></div>
+            <div class="actions"><button class="btn" data-goto="project">編輯工程資料</button><button class="btn btn-primary" data-goto="logs">＋ 新增施工日誌</button></div>
+          </div>
+          <div class="stats">
+            <article class="stat-card"><div class="stat-top"><span>工程進度</span><span class="stat-icon">◷</span></div><div class="stat-value" id="stat-progress">0%</div><div class="stat-hint" id="stat-project-name">尚未設定工程</div></article>
+            <article class="stat-card"><div class="stat-top"><span>契約金額</span><span class="stat-icon">＄</span></div><div class="stat-value" id="stat-contract">NT$ 0</div><div class="stat-hint">依工程基本資料</div></article>
+            <article class="stat-card"><div class="stat-top"><span>結算金額</span><span class="stat-icon">▧</span></div><div class="stat-value" id="stat-settlement">NT$ 0</div><div class="stat-hint" id="stat-items">0 項工程項目</div></article>
+            <article class="stat-card"><div class="stat-top"><span>日誌累計金額</span><span class="stat-icon">☷</span></div><div class="stat-value" id="stat-logs">NT$ 0</div><div class="stat-hint" id="stat-log-count">0 筆施工紀錄</div></article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="card">
+              <div class="card-head"><h2 class="card-title">工程資訊</h2><button class="link-button" data-goto="project">查看工程資料 →</button></div>
+              <div class="card-body">
+                <div class="project-overview" id="overview-details"></div>
+                <div class="progress-row"><span>工程進度</span><strong id="overview-progress-text">0%</strong></div>
+                <div class="progress-track"><div class="progress-bar" id="overview-progress-bar" style="width:0%"></div></div>
+              </div>
+            </section>
+            <section class="card">
+              <div class="card-head"><h2 class="card-title">近期施工日誌</h2><button class="link-button" data-goto="logs">全部日誌 →</button></div>
+              <div class="card-body"><div class="activity-list" id="recent-logs"></div></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="page" id="page-project">
+          <div class="page-heading"><div><h1>工程基本資料</h1><p class="subtitle">建立工程主檔，資料會自動儲存於目前瀏覽器。</p></div></div>
+          <section class="card"><div class="card-head"><h2 class="card-title">工程資訊</h2><span class="tag">工程主檔</span></div>
+            <div class="card-body">
+              <form id="project-form">
+                <div class="form-grid">
+                  <div class="field field-wide"><label for="project-name">工程名稱</label><input id="project-name" name="name" required placeholder="請輸入工程名稱"></div>
+                  <div class="field"><label for="project-code">工程編號</label><input id="project-code" name="code" placeholder="例如：ENG-2026-001"></div>
+                  <div class="field field-wide"><label for="project-location">施工地點</label><input id="project-location" name="location" placeholder="縣市、區域或地址"></div>
+                  <div class="field"><label for="project-vendor">承攬廠商</label><input id="project-vendor" name="vendor" placeholder="廠商名稱"></div>
+                  <div class="field"><label for="project-contract">契約金額（元）</label><input id="project-contract" name="contractAmount" type="number" min="0" step="1" placeholder="0"></div>
+                  <div class="field"><label for="project-progress">工程進度（%）</label><input id="project-progress" name="progress" type="number" min="0" max="100" step="1" placeholder="0"></div>
+                  <div class="field"><label for="project-start">開工日期</label><input id="project-start" name="startDate" type="date"></div>
+                  <div class="field"><label for="project-planned">預定竣工日期</label><input id="project-planned" name="plannedEndDate" type="date"></div>
+                  <div class="field"><label for="project-actual">實際竣工日期</label><input id="project-actual" name="actualEndDate" type="date"></div>
+                </div>
+                <div class="form-actions"><button type="reset" class="btn">清除未儲存修改</button><button type="submit" class="btn btn-primary">儲存工程資料</button></div>
+              </form>
+            </div>
+          </section>
+        </section>
+
+        <section class="page" id="page-settlement">
+          <div class="page-heading">
+            <div><h1>工程結算管理</h1><p class="subtitle">管理契約項目及實際施作數量，複價依數量與單價自動計算。</p></div>
+            <div class="actions"><button class="btn btn-primary" id="add-item">＋ 新增結算項目</button></div>
+          </div>
+          <section class="card">
+            <div class="toolbar"><input id="item-search" type="search" placeholder="搜尋項目名稱、單位或備註…" aria-label="搜尋結算項目"><span class="tag" id="item-count">0 個項目</span></div>
+            <div class="table-wrap"><table><thead><tr><th>項次</th><th>工程項目</th><th>單位</th><th class="text-right">契約數量</th><th class="text-right">實際施作數量</th><th class="text-right">單價（元）</th><th class="text-right">複價（元）</th><th>備註</th><th>操作</th></tr></thead><tbody id="items-body"></tbody></table></div>
+            <div class="table-footer"><span>複價 = 實際施作數量 × 單價</span><span>結算總金額　<strong class="total" id="settlement-total">NT$ 0</strong></span></div>
+          </section>
+        </section>
+
+        <section class="page" id="page-logs">
+          <div class="page-heading">
+            <div><h1>每日施工日誌</h1><p class="subtitle">登錄每日施工內容；選取結算項目可自動帶入單位及單價。</p></div>
+            <div class="actions"><button class="btn btn-primary" id="add-log">＋ 新增施工日誌</button></div>
+          </div>
+          <section class="card">
+            <div class="toolbar"><input id="log-search" type="search" placeholder="搜尋施工項目或說明…" aria-label="搜尋施工日誌"><input id="log-date-filter" type="date" aria-label="依日期篩選"><button class="btn btn-small" id="clear-log-filter">清除篩選</button></div>
+            <div class="table-wrap"><table><thead><tr><th>施工日期</th><th>天氣</th><th>施工項目</th><th>單位</th><th class="text-right">單價</th><th class="text-right">本日數量</th><th class="text-right">累計數量</th><th class="text-right">本日複價</th><th class="text-right">累計金額</th><th>施工說明</th><th>操作</th></tr></thead><tbody id="logs-body"></tbody></table></div>
+            <div class="table-footer"><span id="visible-log-count">共 0 筆日誌</span><span>當日複價合計　<strong class="total" id="daily-total">NT$ 0</strong></span></div>
+          </section>
+        </section>
+
+        <section class="page" id="page-photos">
+          <div class="page-heading"><div><h1>施工照片管理</h1><p class="subtitle">依施工階段分類照片，方便留存工程現場紀錄。</p></div></div>
+          <div class="notice">照片會縮放後儲存在本機瀏覽器。大量照片可能用盡瀏覽器儲存空間，建議定期匯出 JSON 備份。</div>
+          <section class="card">
+            <div class="toolbar"><select id="photo-filter" aria-label="依施工階段篩選"><option value="">全部施工階段</option><option value="施工前">施工前</option><option value="施工中">施工中</option><option value="施工後">施工後</option></select><span class="tag" id="photo-count">0 張照片</span></div>
+            <div class="card-body">
+              <form id="photo-form">
+                <div class="form-grid">
+                  <div class="field"><label for="photo-stage">施工階段</label><select id="photo-stage" required><option>施工前</option><option selected>施工中</option><option>施工後</option></select></div>
+                  <div class="field"><label for="photo-date">拍攝日期</label><input id="photo-date" type="date" required></div>
+                  <div class="field"><label for="photo-caption">照片說明</label><input id="photo-caption" placeholder="描述照片內容"></div>
+                  <div class="field field-full"><label for="photo-files">選擇照片（可多選）</label><div class="upload-box"><span>選擇現場照片，上傳後自動產生預覽</span><input id="photo-files" type="file" accept="image/*" multiple required></div></div>
+                </div>
+                <div class="form-actions"><button type="submit" class="btn btn-primary">上傳施工照片</button></div>
+              </form>
+            </div>
+            <div class="photo-grid" id="photo-grid"></div>
+          </section>
+        </section>
+
+        <section class="page" id="page-analysis">
+          <div class="page-heading"><div><h1>金額核對分析</h1><p class="subtitle">依工程項目比對結算施作數量與日誌累計紀錄，呈現金額差異。</p></div><div class="actions"><button class="btn" id="refresh-analysis">↻ 重新核對</button></div></div>
+          <div class="notice warning">核對基準為「結算項目的實際施作數量 × 單價」與「日誌各項目的施作數量 × 日誌單價」；兩者不一致時會以紅色提示。差異可能來自漏登日誌、數量輸入錯誤、單價不同或結算調整。</div>
+          <div class="analysis-summary" id="analysis-summary"></div>
+          <section class="card">
+            <div class="card-head"><h2 class="card-title">各項目數量與金額核對</h2><span class="tag" id="analysis-status">尚未核對</span></div>
+            <div class="table-wrap"><table><thead><tr><th>工程項目</th><th>單位</th><th class="text-right">結算數量</th><th class="text-right">日誌數量</th><th class="text-right">數量差額</th><th class="text-right">結算金額</th><th class="text-right">日誌金額</th><th class="text-right">金額差額</th><th>核對結果／可能原因</th></tr></thead><tbody id="analysis-body"></tbody></table></div>
+            <div class="table-footer"><span>差額 = 結算金額 − 日誌累計金額</span><span>需留意項目　<strong class="total" id="anomaly-count">0</strong></span></div>
+          </section>
+        </section>
+
+        <section class="page" id="page-export">
+          <div class="page-heading"><div><h1>資料匯出與備份</h1><p class="subtitle">將工程資料匯出供存檔、分析或移轉至其他瀏覽器。</p></div></div>
+          <div class="notice">所有資料目前儲存於此瀏覽器的 localStorage。清除瀏覽資料或更換裝置前，請先下載 JSON 備份。</div>
+          <div class="export-grid">
+            <article class="card export-card"><h3>Excel 匯出</h3><p>匯出工程資料、結算項目、施工日誌、照片清單與金額核對等工作表，使用 Excel 相容格式。</p><button class="btn btn-primary" id="export-excel">⇩ 匯出 Excel 活頁簿</button></article>
+            <article class="card export-card"><h3>JSON 備份</h3><p>下載完整資料備份，包含工程資料、結算項目、日誌與照片。照片會一併包含於檔案中。</p><button class="btn btn-primary" id="export-json">⇩ 下載 JSON 備份</button></article>
+            <article class="card export-card"><h3>還原 JSON 備份</h3><p>從先前匯出的 JSON 檔案還原資料。還原會取代目前瀏覽器中儲存的所有工程資料。</p><label class="btn" for="import-json">選擇備份檔案</label><input id="import-json" type="file" accept=".json,application/json" hidden></article>
+            <article class="card export-card"><h3>範例工程資料</h3><p>載入一組可操作的工程範例，包含工程主檔、結算項目及施工日誌，方便快速體驗系統。</p><button class="btn" id="load-demo">載入測試用工程範例</button></article>
+          </div>
+          <section class="card" style="margin-top:16px"><div class="card-head"><h2 class="card-title">資料使用說明</h2></div><div class="card-body" style="color:#637287;font-size:12px;line-height:1.9">本系統為純前端網站，不需伺服器或安裝套件，可直接部署至 GitHub Pages。資料存於目前瀏覽器，不會自動同步至其他使用者或裝置。請定期備份，並避免在共用裝置上存放敏感資料。</div></section>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // 使用單一版本化儲存鍵，避免和同網域其他網站的資料互相覆蓋。
+      const STORAGE_KEY = "gongwubu-construction-diary-v1";
+      const PAGE_NAMES = {
+        dashboard: "工程管理總覽", project: "工程基本資料", settlement: "工程結算管理",
+        logs: "每日施工日誌", photos: "施工照片管理", analysis: "金額核對分析", export: "資料匯出"
+      };
+      const emptyData = () => ({
+        project: { name: "", code: "", location: "", vendor: "", contractAmount: 0, progress: 0, startDate: "", plannedEndDate: "", actualEndDate: "" },
+        items: [], logs: [], photos: []
+      });
+      let data = loadData();
+      let editingItemId = null;
+      let editingLogId = null;
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const id = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      const today = () => new Date().toISOString().slice(0, 10);
+      const money = value => `NT$ ${Math.round((Number(value) || 0)).toLocaleString("zh-TW")}`;
+      const quantity = value => (Number(value) || 0).toLocaleString("zh-TW", { maximumFractionDigits: 3 });
+      const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+
+      // 讀取時驗證資料結構；資料無法解析時明確告知使用者，而非默默覆蓋。
+      function loadData() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (!saved) return emptyData();
+          const parsed = JSON.parse(saved);
+          if (!parsed || typeof parsed !== "object" || !parsed.project || !Array.isArray(parsed.items) || !Array.isArray(parsed.logs) || !Array.isArray(parsed.photos)) {
+            throw new Error("資料格式不符合系統需求");
+          }
+          return parsed;
+        } catch (error) {
+          console.error("讀取工程資料失敗：", error);
+          window.setTimeout(() => notify("讀取儲存資料失敗，請先勿清除瀏覽器資料並檢查備份。", true), 0);
+          return emptyData();
+        }
+      }
+
+      // 每次資料異動後即同步寫入 localStorage，並顯示最後儲存時間。
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          $("#last-saved").textContent = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
+          return true;
+        } catch (error) {
+          console.error("儲存工程資料失敗：", error);
+          notify("儲存失敗，可能是瀏覽器空間不足。請匯出備份或移除部分照片後再試。", true);
+          return false;
+        }
+      }
+
+      function notify(message, error = false) {
+        const toast = document.createElement("div");
+        toast.className = `toast${error ? " error" : ""}`;
+        toast.textContent = message;
+        $("#toast-region").append(toast);
+        window.setTimeout(() => toast.remove(), 3500);
+      }
+
+      function saveAndRender(message) {
+        if (!persist()) return false;
+        renderAll();
+        if (message) notify(message);
+        return true;
+      }
+
+      function settlementAmount(item) {
+        return (Number(item.actualQty) || 0) * (Number(item.unitPrice) || 0);
+      }
+      function logAmount(log) {
+        return (Number(log.quantity) || 0) * (Number(log.unitPrice) || 0);
+      }
+      function settlementTotal() {
+        return data.items.reduce((sum, item) => sum + settlementAmount(item), 0);
+      }
+      function logTotal() {
+        return data.logs.reduce((sum, log) => sum + logAmount(log), 0);
+      }
+
+      // 導覽列和頁面按鈕共用同一個切頁方法。
+      function showPage(page) {
+        if (!PAGE_NAMES[page]) return;
+        $$(".page").forEach(element => element.classList.toggle("active", element.id === `page-${page}`));
+        $$(".nav-button").forEach(button => button.classList.toggle("active", button.dataset.page === page));
+        $("#breadcrumb").textContent = PAGE_NAMES[page];
+        $("#sidebar").classList.remove("open");
+        $("#overlay").classList.remove("open");
+        if (page === "analysis") renderAnalysis();
+      }
+
+      function renderProject() {
+        const form = $("#project-form");
+        Object.entries(data.project).forEach(([key, value]) => {
+          const input = form.elements.namedItem(key);
+          if (input) input.value = value ?? "";
+        });
+      }
+
+      function renderDashboard() {
+        const project = data.project;
+        const progress = Math.min(100, Math.max(0, Number(project.progress) || 0));
+        $("#stat-progress").textContent = `${progress}%`;
+        $("#stat-project-name").textContent = project.name || "尚未設定工程";
+        $("#stat-contract").textContent = money(project.contractAmount);
+        $("#stat-settlement").textContent = money(settlementTotal());
+        $("#stat-items").textContent = `${data.items.length} 項工程項目`;
+        $("#stat-logs").textContent = money(logTotal());
+        $("#stat-log-count").textContent = `${data.logs.length} 筆施工紀錄`;
+        $("#overview-progress-text").textContent = `${progress}%`;
+        $("#overview-progress-bar").style.width = `${progress}%`;
+        const details = [
+          ["工程名稱", project.name || "尚未設定"], ["工程編號", project.code || "—"],
+          ["施工地點", project.location || "—"], ["承攬廠商", project.vendor || "—"],
+          ["開工日期", project.startDate || "—"], ["預定竣工", project.plannedEndDate || "—"]
+        ];
+        $("#overview-details").innerHTML = details.map(([label, value]) => `<div class="detail-item"><div class="label">${label}</div><div class="value">${safe(value)}</div></div>`).join("");
+        const recent = [...data.logs].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
+        $("#recent-logs").innerHTML = recent.length ? recent.map(log => `
+          <div class="activity"><span class="activity-dot"></span><div class="activity-main">
+          <div class="activity-name">${safe(log.itemName || "未命名項目")}・${quantity(log.quantity)} ${safe(log.unit || "")}</div>
+          <div class="activity-meta">${safe(log.date || "未填日期")}　${safe(log.weather || "")}　${money(logAmount(log))}</div>
+          </div></div>`).join("") : '<div class="empty">尚無施工日誌紀錄</div>';
+      }
+
+      function renderItems() {
+        const query = $("#item-search").value.trim().toLocaleLowerCase();
+        const items = data.items.filter(item => [item.name, item.unit, item.note].some(value => String(value || "").toLocaleLowerCase().includes(query)));
+        $("#item-count").textContent = `${items.length} 個項目`;
+        $("#items-body").innerHTML = items.length ? items.map((item, index) => `
+          <tr><td>${index + 1}</td><td><strong>${safe(item.name)}</strong></td><td>${safe(item.unit)}</td>
+          <td class="text-right number">${quantity(item.contractQty)}</td><td class="text-right number">${quantity(item.actualQty)}</td>
+          <td class="text-right number">${money(item.unitPrice)}</td><td class="text-right number">${money(settlementAmount(item))}</td>
+          <td>${safe(item.note || "—")}</td><td><div class="row-actions"><button class="link-button" data-edit-item="${safe(item.id)}">編輯</button><button class="link-button delete" data-delete-item="${safe(item.id)}">刪除</button></div></td></tr>`).join("") : '<tr><td colspan="9" class="empty">尚無結算項目，請新增項目或載入範例資料。</td></tr>';
+        $("#settlement-total").textContent = money(settlementTotal());
+      }
+
+      function renderLogs() {
+        const query = $("#log-search").value.trim().toLocaleLowerCase();
+        const dateFilter = $("#log-date-filter").value;
+        const sorted = [...data.logs].sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.createdAt || "").localeCompare(b.createdAt || ""));
+        const cumulative = new Map();
+        const rows = sorted.map(log => {
+          const key = log.itemId || log.itemName;
+          const total = cumulative.get(key) || { quantity: 0, amount: 0 };
+          total.quantity += Number(log.quantity) || 0;
+          total.amount += logAmount(log);
+          cumulative.set(key, total);
+          return { ...log, cumulativeQty: total.quantity, cumulativeAmount: total.amount };
+        }).filter(log => (!dateFilter || log.date === dateFilter) &&
+          [log.itemName, log.description, log.weather].some(value => String(value || "").toLocaleLowerCase().includes(query)))
+          .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+        $("#visible-log-count").textContent = `顯示 ${rows.length} 筆，共 ${data.logs.length} 筆日誌`;
+        const selectedDate = dateFilter || (rows.length ? rows[0].date : "");
+        const dayAmount = rows.filter(log => log.date === selectedDate).reduce((sum, log) => sum + logAmount(log), 0);
+        $("#daily-total").textContent = money(dayAmount);
+        $("#logs-body").innerHTML = rows.length ? rows.map(log => `
+          <tr><td>${safe(log.date || "—")}</td><td>${safe(log.weather || "—")}</td><td><strong>${safe(log.itemName || "未命名項目")}</strong></td>
+          <td>${safe(log.unit || "—")}</td><td class="text-right number">${money(log.unitPrice)}</td>
+          <td class="text-right number">${quantity(log.quantity)}</td><td class="text-right number">${quantity(log.cumulativeQty)}</td>
+          <td class="text-right number">${money(logAmount(log))}</td><td class="text-right number">${money(log.cumulativeAmount)}</td>
+          <td title="${safe(log.description || "")}">${safe((log.description || "—").slice(0, 28))}${(log.description || "").length > 28 ? "…" : ""}</td>
+          <td><div class="row-actions"><button class="link-button" data-edit-log="${safe(log.id)}">編輯</button><button class="link-button delete" data-delete-log="${safe(log.id)}">刪除</button></div></td></tr>`).join("") : '<tr><td colspan="11" class="empty">沒有符合條件的施工日誌。</td></tr>';
+      }
+
+      function renderAnalysis() {
+        const settlement = settlementTotal();
+        const logsAmount = logTotal();
+        const amountDiff = settlement - logsAmount;
+        const checks = data.items.map(item => {
+          const related = data.logs.filter(log => log.itemId ? log.itemId === item.id : log.itemName === item.name);
+          const logged = related.reduce((totals, log) => {
+            totals.quantity += Number(log.quantity) || 0;
+            totals.amount += logAmount(log);
+            return totals;
+          }, { quantity: 0, amount: 0 });
+          const qtyDiff = (Number(item.actualQty) || 0) - logged.quantity;
+          const valueDiff = settlementAmount(item) - logged.amount;
+          return { item, logged, qtyDiff, valueDiff, anomaly: Math.abs(qtyDiff) > 0.0001 || Math.abs(valueDiff) > 0.5 };
+        });
+        const anomalies = checks.filter(check => check.anomaly);
+        $("#analysis-summary").innerHTML = [
+          ["結算總金額", money(settlement), "依實際施作數量計算"],
+          ["日誌累計總金額", money(logsAmount), `${data.logs.length} 筆日誌紀錄`],
+          ["金額差額", money(amountDiff), amountDiff === 0 ? "結算與日誌金額一致" : `結算金額 − 日誌金額`]
+        ].map(([label, value, hint], index) => `<div class="analysis-box"><div class="label">${label}</div><div class="value" style="color:${index === 2 && Math.abs(amountDiff) > .5 ? "var(--red)" : "var(--ink)"}">${value}</div><div class="stat-hint">${hint}</div></div>`).join("");
+        $("#analysis-status").className = `tag ${anomalies.length ? "bad" : "good"}`;
+        $("#analysis-status").textContent = anomalies.length ? `${anomalies.length} 項需留意` : "數量與金額一致";
+        $("#anomaly-count").textContent = String(anomalies.length);
+        $("#analysis-body").innerHTML = checks.length ? checks.map(({ item, logged, qtyDiff, valueDiff, anomaly }) => {
+          let reason = "數量與金額一致";
+          if (anomaly) {
+            const reasons = [];
+            if (Math.abs(qtyDiff) > 0.0001) reasons.push(qtyDiff > 0 ? "日誌可能漏登施作數量" : "日誌數量可能大於結算數量");
+            if (Math.abs(valueDiff) > .5 && Math.abs((Number(item.unitPrice) || 0) - averageUnitPrice(item.id)) > .01) reasons.push("日誌單價與結算單價不同");
+            if (Math.abs(valueDiff) > .5 && !reasons.some(text => text.includes("單價"))) reasons.push("請檢查金額輸入或結算調整");
+            reason = reasons.join("；");
+          }
+          return `<tr class="${anomaly ? "anomaly" : ""}"><td><strong>${safe(item.name)}</strong></td><td>${safe(item.unit)}</td>
+            <td class="text-right number">${quantity(item.actualQty)}</td><td class="text-right number">${quantity(logged.quantity)}</td>
+            <td class="text-right number">${quantity(qtyDiff)}</td><td class="text-right number">${money(settlementAmount(item))}</td>
+            <td class="text-right number">${money(logged.amount)}</td><td class="text-right number">${money(valueDiff)}</td>
+            <td><span class="tag ${anomaly ? "bad" : "good"}">${anomaly ? safe(reason) : reason}</span></td></tr>`;
+        }).join("") : '<tr><td colspan="9" class="empty">尚無結算項目可供核對。</td></tr>';
+      }
+
+      function averageUnitPrice(itemId) {
+        const logs = data.logs.filter(log => log.itemId === itemId && Number(log.quantity));
+        if (!logs.length) return 0;
+        return logs.reduce((sum, log) => sum + (Number(log.unitPrice) || 0), 0) / logs.length;
+      }
+
+      function renderPhotos() {
+        const filter = $("#photo-filter").value;
+        const photos = data.photos.filter(photo => !filter || photo.stage === filter).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        $("#photo-count").textContent = `${photos.length} 張照片`;
+        $("#photo-grid").innerHTML = photos.length ? photos.map(photo => `
+          <article class="photo-card"><div class="photo-image"><img src="${safe(photo.dataUrl)}" alt="${safe(photo.caption || photo.stage)}" loading="lazy"></div>
+            <div class="photo-info"><div class="photo-caption" title="${safe(photo.caption || "未填寫說明")}">${safe(photo.caption || "未填寫說明")}</div>
+              <div class="photo-meta"><span class="tag">${safe(photo.stage)}</span><span>${safe(photo.date)}</span></div>
+              <div style="text-align:right;margin-top:8px"><button class="link-button delete" data-delete-photo="${safe(photo.id)}">刪除照片</button></div>
+            </div></article>`).join("") : '<div class="empty" style="grid-column:1/-1">尚無施工照片，請使用上方表單上傳。</div>';
+      }
+
+      function renderAll() {
+        renderProject();
+        renderDashboard();
+        renderItems();
+        renderLogs();
+        renderPhotos();
+        renderAnalysis();
+      }
+
+      function openItemForm(item = null) {
+        editingItemId = item?.id || null;
+        const form = document.createElement("form");
+        form.innerHTML = `<div class="form-grid">
+          <div class="field field-wide"><label for="dialog-item-name">工程項目</label><input id="dialog-item-name" name="name" required value="${safe(item?.name || "")}" placeholder="工程項目名稱"></div>
+          <div class="field"><label for="dialog-item-unit">單位</label><input id="dialog-item-unit" name="unit" required value="${safe(item?.unit || "")}" placeholder="例如：式、m²"></div>
+          <div class="field"><label for="dialog-contract-qty">契約數量</label><input id="dialog-contract-qty" name="contractQty" type="number" min="0" step="0.001" value="${safe(item?.contractQty ?? 0)}"></div>
+          <div class="field"><label for="dialog-actual-qty">實際施作數量</label><input id="dialog-actual-qty" name="actualQty" type="number" min="0" step="0.001" value="${safe(item?.actualQty ?? 0)}"></div>
+          <div class="field"><label for="dialog-unit-price">單價（元）</label><input id="dialog-unit-price" name="unitPrice" type="number" min="0" step="1" value="${safe(item?.unitPrice ?? 0)}"></div>
+          <div class="field"><label for="dialog-item-total">複價（自動計算）</label><input id="dialog-item-total" readonly value="${money(item ? settlementAmount(item) : 0)}"></div>
+          <div class="field field-full"><label for="dialog-item-note">備註</label><input id="dialog-item-note" name="note" value="${safe(item?.note || "")}" placeholder="選填"></div>
+        </div>`;
+        const total = () => { $("#dialog-item-total", form).value = money((Number(form.elements.actualQty.value) || 0) * (Number(form.elements.unitPrice.value) || 0)); };
+        form.elements.actualQty.addEventListener("input", total);
+        form.elements.unitPrice.addEventListener("input", total);
+        showDialog(editingItemId ? "編輯結算項目" : "新增結算項目", form, () => {
+          if (!form.reportValidity()) return false;
+          const entry = {
+            id: editingItemId || id(), name: form.elements.name.value.trim(), unit: form.elements.unit.value.trim(),
+            contractQty: Number(form.elements.contractQty.value) || 0, actualQty: Number(form.elements.actualQty.value) || 0,
+            unitPrice: Number(form.elements.unitPrice.value) || 0, note: form.elements.note.value.trim()
+          };
+          if (editingItemId) data.items = data.items.map(current => current.id === editingItemId ? entry : current);
+          else data.items.push(entry);
+          return saveAndRender(editingItemId ? "結算項目已更新" : "結算項目已新增");
+        });
+      }
+
+      function openLogForm(log = null) {
+        editingLogId = log?.id || null;
+        const form = document.createElement("form");
+        const options = data.items.map(item => `<option value="${safe(item.id)}" ${log?.itemId === item.id ? "selected" : ""}>${safe(item.name)}（${safe(item.unit)}）</option>`).join("");
+        form.innerHTML = `<div class="form-grid">
+          <div class="field"><label for="dialog-log-date">施工日期</label><input id="dialog-log-date" name="date" type="date" required value="${safe(log?.date || today())}"></div>
+          <div class="field"><label for="dialog-log-weather">天氣</label><select id="dialog-log-weather" name="weather"><option value="">請選擇</option>${["晴", "陰", "雨", "晴時多雲", "多雲"].map(weather => `<option ${log?.weather === weather ? "selected" : ""}>${weather}</option>`).join("")}</select></div>
+          <div class="field"><label for="dialog-log-item">施工項目（從結算項目帶入）</label><select id="dialog-log-item" name="itemId"><option value="">手動輸入項目</option>${options}</select></div>
+          <div class="field"><label for="dialog-log-name">施工項目名稱</label><input id="dialog-log-name" name="itemName" required value="${safe(log?.itemName || "")}" placeholder="請輸入施工項目"></div>
+          <div class="field"><label for="dialog-log-unit">單位</label><input id="dialog-log-unit" name="unit" value="${safe(log?.unit || "")}" placeholder="例如：式、m²"></div>
+          <div class="field"><label for="dialog-log-price">單價（元）</label><input id="dialog-log-price" name="unitPrice" type="number" min="0" step="1" value="${safe(log?.unitPrice ?? 0)}"></div>
+          <div class="field"><label for="dialog-log-qty">本日施作數量</label><input id="dialog-log-qty" name="quantity" type="number" min="0" step="0.001" required value="${safe(log?.quantity ?? "")}"></div>
+          <div class="field"><label for="dialog-log-amount">本日複價（自動計算）</label><input id="dialog-log-amount" readonly value="${money(log ? logAmount(log) : 0)}"></div>
+          <div class="field field-full"><label for="dialog-log-description">施工說明</label><textarea id="dialog-log-description" name="description" placeholder="記錄施工內容、人員、機具或現場狀況">${safe(log?.description || "")}</textarea></div>
+        </div>`;
+        const selectedItem = () => data.items.find(item => item.id === form.elements.itemId.value);
+        form.elements.itemId.addEventListener("change", () => {
+          const item = selectedItem();
+          if (!item) return;
+          form.elements.itemName.value = item.name;
+          form.elements.unit.value = item.unit;
+          form.elements.unitPrice.value = item.unitPrice;
+          updateAmount();
+        });
+        const updateAmount = () => { $("#dialog-log-amount", form).value = money((Number(form.elements.quantity.value) || 0) * (Number(form.elements.unitPrice.value) || 0)); };
+        form.elements.quantity.addEventListener("input", updateAmount);
+        form.elements.unitPrice.addEventListener("input", updateAmount);
+        showDialog(editingLogId ? "編輯施工日誌" : "新增施工日誌", form, () => {
+          if (!form.reportValidity()) return false;
+          const entry = {
+            id: editingLogId || id(), itemId: form.elements.itemId.value || "",
+            itemName: form.elements.itemName.value.trim(), unit: form.elements.unit.value.trim(),
+            unitPrice: Number(form.elements.unitPrice.value) || 0, quantity: Number(form.elements.quantity.value) || 0,
+            date: form.elements.date.value, weather: form.elements.weather.value,
+            description: form.elements.description.value.trim(), createdAt: log?.createdAt || new Date().toISOString()
+          };
+          if (editingLogId) data.logs = data.logs.map(current => current.id === editingLogId ? entry : current);
+          else data.logs.push(entry);
+          return saveAndRender(editingLogId ? "施工日誌已更新" : "施工日誌已新增");
+        });
+      }
+
+      function showDialog(title, content, onSave) {
+        const dialog = document.createElement("dialog");
+        dialog.style.cssText = "width:min(720px,calc(100% - 28px));max-height:90vh;overflow:auto;border:1px solid #e1e7ee;border-radius:12px;padding:0;box-shadow:0 20px 70px #11243e40;color:#1d2b3d";
+        dialog.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid #e8edf2"><strong style="font-size:15px">${safe(title)}</strong><button type="button" class="link-button" data-close-dialog aria-label="關閉">✕</button></div><div style="padding:20px"></div><div style="display:flex;justify-content:flex-end;gap:8px;padding:0 20px 18px"><button type="button" class="btn" data-cancel-dialog>取消</button><button type="button" class="btn btn-primary" data-save-dialog>儲存</button></div>`;
+        $("div:nth-child(2)", dialog).append(content);
+        document.body.append(dialog);
+        const close = () => { dialog.close(); dialog.remove(); };
+        $$("[data-close-dialog], [data-cancel-dialog]", dialog).forEach(button => button.addEventListener("click", close));
+        $("[data-save-dialog]", dialog).addEventListener("click", () => { if (onSave()) close(); });
+        dialog.addEventListener("click", event => { if (event.target === dialog) close(); });
+        dialog.showModal();
+      }
+
+      function deleteEntry(collection, entryId, label) {
+        if (!window.confirm(`確定要刪除${label}嗎？此操作無法復原。`)) return;
+        data[collection] = data[collection].filter(entry => entry.id !== entryId);
+        saveAndRender(`${label}已刪除`);
+      }
+
+      function download(filename, contents, type) {
+        const blob = new Blob([contents], { type });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function jsonBackup() {
+        const backup = { application: "工務簿工程施工日誌管理系統", version: 1, exportedAt: new Date().toISOString(), data };
+        download(`工程施工日誌備份_${today()}.json`, JSON.stringify(backup, null, 2), "application/json;charset=utf-8");
+        notify("JSON 備份已下載");
+      }
+
+      // 建立 Excel 可開啟的 SpreadsheetML 活頁簿，避免仰賴外部套件或網路 CDN。
+      function exportExcel() {
+        const xml = value => safe(value);
+        const cell = (value, type = "String") => `<Cell><Data ss:Type="${type}">${xml(value ?? "")}</Data></Cell>`;
+        const sheet = (name, headings, rows) => `<Worksheet ss:Name="${xml(name)}"><Table>${[headings, ...rows].map(row => `<Row>${row.map(value => Array.isArray(value) ? cell(value[0], value[1]) : cell(value)).join("")}</Row>`).join("")}</Table></Worksheet>`;
+        const projectRows = Object.entries({
+          工程名稱: data.project.name, 工程編號: data.project.code, 施工地點: data.project.location, 承攬廠商: data.project.vendor,
+          契約金額: data.project.contractAmount, 開工日期: data.project.startDate, 預定竣工日期: data.project.plannedEndDate,
+          實際竣工日期: data.project.actualEndDate, 工程進度百分比: data.project.progress
+        }).map(([label, value]) => [label, [value ?? "", typeof value === "number" ? "Number" : "String"]]);
+        const itemRows = data.items.map((item, i) => [i + 1, item.name, item.unit, [item.contractQty, "Number"], [item.actualQty, "Number"], [item.unitPrice, "Number"], [settlementAmount(item), "Number"], item.note]);
+        const logRows = data.logs.map(log => [log.date, log.weather, log.itemName, log.unit, [log.unitPrice, "Number"], [log.quantity, "Number"], [logAmount(log), "Number"], log.description]);
+        const photoRows = data.photos.map(photo => [photo.stage, photo.date, photo.caption, "照片影像請見 JSON 備份"]);
+        const checkRows = data.items.map(item => {
+          const related = data.logs.filter(log => log.itemId ? log.itemId === item.id : log.itemName === item.name);
+          const qty = related.reduce((sum, log) => sum + (Number(log.quantity) || 0), 0);
+          const amount = related.reduce((sum, log) => sum + logAmount(log), 0);
+          return [item.name, item.unit, [item.actualQty, "Number"], [qty, "Number"], [Number(item.actualQty) - qty, "Number"], [settlementAmount(item), "Number"], [amount, "Number"], [settlementAmount(item) - amount, "Number"]];
+        });
+        const workbook = `<?xml version="1.0" encoding="UTF-8"?>
+          <?mso-application progid="Excel.Sheet"?>
+          <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+          ${sheet("工程資料", ["資料項目", "內容"], projectRows)}
+          ${sheet("工程結算", ["項次", "工程項目", "單位", "契約數量", "實際施作數量", "單價", "複價", "備註"], itemRows)}
+          ${sheet("施工日誌", ["施工日期", "天氣", "施工項目", "單位", "單價", "本日施作數量", "本日複價", "施工說明"], logRows)}
+          ${sheet("施工照片", ["施工階段", "拍攝日期", "照片說明", "備註"], photoRows)}
+          ${sheet("金額核對", ["工程項目", "單位", "結算數量", "日誌數量", "數量差額", "結算金額", "日誌金額", "金額差額"], checkRows)}
+          </Workbook>`;
+        download(`工程施工日誌_${today()}.xls`, workbook, "application/vnd.ms-excel;charset=utf-8");
+        notify("Excel 相容活頁簿已下載");
+      }
+
+      function validBackup(parsed) {
+        const candidate = parsed?.data || parsed;
+        return candidate && typeof candidate === "object" && candidate.project && typeof candidate.project === "object" &&
+          Array.isArray(candidate.items) && Array.isArray(candidate.logs) && Array.isArray(candidate.photos);
+      }
+
+      function demoData() {
+        const items = [
+          { id: "demo-a", name: "施工圍籬及安全設施", unit: "公尺", contractQty: 120, actualQty: 65, unitPrice: 850, note: "含安全警示標示" },
+          { id: "demo-b", name: "基地整地及土方開挖", unit: "立方公尺", contractQty: 180, actualQty: 42, unitPrice: 680, note: "" },
+          { id: "demo-c", name: "鋼筋混凝土澆置", unit: "立方公尺", contractQty: 35, actualQty: 8, unitPrice: 5200, note: "依核定圖說施工" },
+          { id: "demo-d", name: "施工區排水改善", unit: "式", contractQty: 1, actualQty: 0.35, unitPrice: 48000, note: "" }
+        ];
+        const logs = [
+          { id: "demo-log-a", itemId: "demo-a", itemName: items[0].name, unit: items[0].unit, unitPrice: items[0].unitPrice, quantity: 35, date: shiftDate(-2), weather: "晴", description: "完成東側施工圍籬架設及警示燈安裝。", createdAt: new Date().toISOString() },
+          { id: "demo-log-b", itemId: "demo-b", itemName: items[1].name, unit: items[1].unit, unitPrice: items[1].unitPrice, quantity: 24, date: shiftDate(-1), weather: "陰", description: "進行基地西側土方開挖，清運餘土。", createdAt: new Date(Date.now() - 1000).toISOString() },
+          { id: "demo-log-c", itemId: "demo-c", itemName: items[2].name, unit: items[2].unit, unitPrice: items[2].unitPrice, quantity: 8, date: today(), weather: "晴", description: "完成基礎底版混凝土澆置及初步整平。", createdAt: new Date(Date.now() - 2000).toISOString() }
+        ];
+        return {
+          project: { name: "市民活動中心整修工程", code: "ENG-2026-018", location: "臺北市中山區民生東路一段", vendor: "宏建工程有限公司", contractAmount: 2350000, progress: 42, startDate: shiftDate(-36), plannedEndDate: shiftDate(54), actualEndDate: "" },
+          items, logs, photos: []
+        };
+      }
+      function shiftDate(days) {
+        const date = new Date();
+        date.setDate(date.getDate() + days);
+        return date.toISOString().slice(0, 10);
+      }
+
+      // 導覽、表單與資料列按鈕事件集中綁定，新增資料後重新繪製相關畫面。
+      $$(".nav-button").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
+      $$("[data-goto]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.goto)));
+      $("#menu-toggle").addEventListener("click", () => { $("#sidebar").classList.add("open"); $("#overlay").classList.add("open"); });
+      $("#overlay").addEventListener("click", () => { $("#sidebar").classList.remove("open"); $("#overlay").classList.remove("open"); });
+      $("#project-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const progress = Number(form.elements.progress.value) || 0;
+        if (progress < 0 || progress > 100) { notify("工程進度必須介於 0 至 100。", true); return; }
+        data.project = {
+          name: form.elements.name.value.trim(), code: form.elements.code.value.trim(), location: form.elements.location.value.trim(),
+          vendor: form.elements.vendor.value.trim(), contractAmount: Number(form.elements.contractAmount.value) || 0,
+          progress, startDate: form.elements.startDate.value, plannedEndDate: form.elements.plannedEndDate.value,
+          actualEndDate: form.elements.actualEndDate.value
+        };
+        saveAndRender("工程基本資料已儲存");
+      });
+      $("#project-form").addEventListener("reset", () => window.setTimeout(renderProject, 0));
+      $("#add-item").addEventListener("click", () => openItemForm());
+      $("#add-log").addEventListener("click", () => openLogForm());
+      $("#item-search").addEventListener("input", renderItems);
+      $("#log-search").addEventListener("input", renderLogs);
+      $("#log-date-filter").addEventListener("change", renderLogs);
+      $("#clear-log-filter").addEventListener("click", () => { $("#log-search").value = ""; $("#log-date-filter").value = ""; renderLogs(); });
+      $("#photo-filter").addEventListener("change", renderPhotos);
+      $("#refresh-analysis").addEventListener("click", () => { renderAnalysis(); notify("金額核對已更新"); });
+
+      document.addEventListener("click", event => {
+        const target = event.target.closest("button");
+        if (!target) return;
+        if (target.dataset.editItem) {
+          const item = data.items.find(entry => entry.id === target.dataset.editItem);
+          if (item) openItemForm(item);
+        } else if (target.dataset.deleteItem) deleteEntry("items", target.dataset.deleteItem, "結算項目");
+        else if (target.dataset.editLog) {
+          const log = data.logs.find(entry => entry.id === target.dataset.editLog);
+          if (log) openLogForm(log);
+        } else if (target.dataset.deleteLog) deleteEntry("logs", target.dataset.deleteLog, "施工日誌");
+        else if (target.dataset.deletePhoto) deleteEntry("photos", target.dataset.deletePhoto, "施工照片");
+      });
+
+      $("#photo-date").value = today();
+      $("#photo-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const files = Array.from($("#photo-files").files || []);
+        if (!files.length) { notify("請先選擇至少一張施工照片。", true); return; }
+        const additions = [];
+        try {
+          for (const file of files) {
+            if (!file.type.startsWith("image/")) throw new Error(`${file.name} 不是有效的圖片檔案`);
+            const dataUrl = await resizeImage(file);
+            additions.push({
+              id: id(), stage: $("#photo-stage").value, date: $("#photo-date").value,
+              caption: $("#photo-caption").value.trim() || file.name, dataUrl
+            });
+          }
+          data.photos.push(...additions);
+          if (saveAndRender(`已上傳 ${additions.length} 張施工照片`)) form.reset();
+          $("#photo-date").value = today();
+        } catch (error) {
+          console.error("照片處理失敗：", error);
+          notify(`照片處理失敗：${error.message || "瀏覽器無法讀取圖片"}`, true);
+        }
+      });
+
+      // 長邊限制 1600px 並轉為 JPEG，降低 localStorage 使用量。
+      function resizeImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error(`無法讀取 ${file.name}`));
+          reader.onload = () => {
+            const image = new Image();
+            image.onerror = () => reject(new Error(`${file.name} 圖片格式無法辨識`));
+            image.onload = () => {
+              const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+              canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+              const context = canvas.getContext("2d");
+              if (!context) { reject(new Error("瀏覽器無法處理圖片")); return; }
+              context.drawImage(image, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", 0.82));
+            };
+            image.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      $("#export-json").addEventListener("click", jsonBackup);
+      $("#export-excel").addEventListener("click", exportExcel);
+      $("#load-demo").addEventListener("click", () => {
+        if (!window.confirm("載入範例會取代目前的工程資料，確定繼續？建議先下載 JSON 備份。")) return;
+        data = demoData();
+        if (saveAndRender("測試用工程範例已載入")) showPage("dashboard");
+      });
+      $("#import-json").addEventListener("change", async event => {
+        const input = event.currentTarget;
+        const file = input.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!validBackup(parsed)) throw new Error("備份檔缺少必要的工程、結算、日誌或照片資料");
+          if (!window.confirm("還原備份會取代目前瀏覽器中儲存的所有工程資料，確定繼續？")) return;
+          const candidate = parsed.data || parsed;
+          data = {
+            project: { ...emptyData().project, ...candidate.project },
+            items: candidate.items, logs: candidate.logs, photos: candidate.photos
+          };
+          if (saveAndRender("JSON 備份已還原")) showPage("dashboard");
+        } catch (error) {
+          console.error("還原備份失敗：", error);
+          notify(`還原失敗：${error.message || "檔案無法讀取"}`, true);
+        } finally {
+          input.value = "";
+        }
+      });
+
+      $("#today-label").textContent = new Date().toLocaleDateString("zh-TW", { year: "numeric", month: "long", day: "numeric", weekday: "long" });
+      renderAll();
+      if (localStorage.getItem(STORAGE_KEY)) $("#last-saved").textContent = "已載入";
+    })();
+  </script>
+</body>
+</html>
